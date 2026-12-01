@@ -79,6 +79,49 @@ public class SongDB
         return null;
     }
 
+    // Q6: a new song, with its cover image (BLOB) or without one
+    public async Task AddAsync(Song song)
+    {
+        using MySqlConnection connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        string sql = "INSERT INTO Songs (Title, Artist, Genre, Seconds, Cover, CoverType) " +
+                     "VALUES (@title, @artist, @genre, @seconds, @cover, @coverType)";
+        using MySqlCommand command = new MySqlCommand(sql, connection);
+        AddSongParameters(command, song);
+        await command.ExecuteNonQueryAsync();
+        song.Id = (int)command.LastInsertedId;
+    }
+
+    // Q7: updates a song. If no new cover was sent, the old cover stays.
+    public async Task<bool> UpdateAsync(Song song)
+    {
+        using MySqlConnection connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        string sql = "UPDATE Songs SET Title = @title, Artist = @artist, Genre = @genre, Seconds = @seconds";
+        if (song.Cover != null)
+        {
+            sql = sql + ", Cover = @cover, CoverType = @coverType";
+        }
+        sql = sql + " WHERE SongID = @id";
+        using MySqlCommand command = new MySqlCommand(sql, connection);
+        AddSongParameters(command, song);
+        command.Parameters.AddWithValue("@id", song.Id);
+        int rows = await command.ExecuteNonQueryAsync();
+        return rows > 0;
+    }
+
+    // Deletes a song. Its likes and comments are deleted too (ON DELETE CASCADE).
+    public async Task<bool> DeleteAsync(int id)
+    {
+        using MySqlConnection connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        string sql = "DELETE FROM Songs WHERE SongID = @id";
+        using MySqlCommand command = new MySqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@id", id);
+        int rows = await command.ExecuteNonQueryAsync();
+        return rows > 0;
+    }
+
     // Q8: like or unlike. Returns true if the song is now liked by this user.
     public async Task<bool> ToggleLikeAsync(int songId, int userId)
     {
@@ -159,6 +202,23 @@ public class SongDB
             songs.Add(ReadSong(reader));
         }
         return songs;
+    }
+
+    private void AddSongParameters(MySqlCommand command, Song song)
+    {
+        command.Parameters.AddWithValue("@title", song.Title.Trim());
+        command.Parameters.AddWithValue("@artist", song.Artist.Trim());
+        command.Parameters.AddWithValue("@genre", song.Genre.Trim());
+        command.Parameters.AddWithValue("@seconds", song.Seconds);
+        if (song.Cover == null)
+        {
+            command.Parameters.AddWithValue("@cover", DBNull.Value);
+        }
+        else
+        {
+            command.Parameters.AddWithValue("@cover", song.Cover);
+        }
+        command.Parameters.AddWithValue("@coverType", song.CoverType);
     }
 
     // A column name can't be a parameter, so it comes only from this closed list

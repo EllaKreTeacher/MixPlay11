@@ -1,0 +1,37 @@
+@* One row in the admin users table. Tells the page which user was clicked (no lambda needed) *@
+
+<tr>
+    <td>@User.UserName</td>
+    <td>@User.Email</td>
+    <td>@User.RoleName</td>
+    <td>@User.JoinDate.ToString("dd/MM/yyyy")</td>
+    <td>
+        <button class="btn btn-sm btn-outline-primary" @onclick="ChangeRole">@GetRoleButtonText()</button>
+        <button class="btn btn-sm btn-outline-danger" @onclick="Delete">Delete</button>
+    </td>
+</tr>
+
+@code {
+    [Parameter] public User User { get; set; } = new User();
+    [Parameter] public EventCallback<User> OnChangeRole { get; set; }
+    [Parameter] public EventCallback<User> OnDelete { get; set; }
+
+    private string GetRoleButtonText()
+    {
+        if (User.RoleName == "Admin")
+        {
+            return "Make student";
+        }
+        return "Make admin";
+    }
+
+    private async Task ChangeRole()
+    {
+        await OnChangeRole.InvokeAsync(User);
+    }
+
+    private async Task Delete()
+    {
+        await OnDelete.InvokeAsync(User);
+    }
+}

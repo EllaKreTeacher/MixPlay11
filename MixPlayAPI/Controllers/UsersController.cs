@@ -4,7 +4,7 @@ using Model;
 
 namespace MixPlayAPI.Controllers;
 
-// api/users — register and login
+// api/users — register, login, and managing users (admins only)
 [ApiController]
 [Route("api/[controller]")]
 public class UsersController : MixPlayController
@@ -88,4 +88,73 @@ public class UsersController : MixPlayController
         }
     }
 
+    // GET api/users — admins only
+    [HttpGet]
+    public async Task<ActionResult<List<User>>> GetAll()
+    {
+        if (!await IsAdminAsync())
+        {
+            return StatusCode(403, "Admins only");
+        }
+        try
+        {
+            return Ok(await userDB.GetAllAsync());
+        }
+        catch (Exception ex)
+        {
+            return DatabaseError(ex);
+        }
+    }
+
+    // PUT api/users/5/role — admins only, and not on yourself
+    [HttpPut("{id:int}/role")]
+    public async Task<IActionResult> UpdateRole(int id, [FromBody] string roleName)
+    {
+        if (!await IsAdminAsync())
+        {
+            return StatusCode(403, "Admins only");
+        }
+        if (id == await GetCallerIdAsync())
+        {
+            return BadRequest("You cannot change your own role");
+        }
+        try
+        {
+            if (await userDB.UpdateRoleAsync(id, roleName))
+            {
+                return NoContent();
+            }
+            return NotFound();
+        }
+        catch (Exception ex)
+        {
+            return DatabaseError(ex);
+        }
+    }
+
+    // DELETE api/users/5 — admins only, and not yourself
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        if (!await IsAdminAsync())
+        {
+            return StatusCode(403, "Admins only");
+        }
+        if (id == await GetCallerIdAsync())
+        {
+            return BadRequest("You cannot delete yourself");
+        }
+        try
+        {
+            if (await userDB.DeleteAsync(id))
+            {
+                return NoContent();
+            }
+            return NotFound();
+        }
+        catch (Exception ex)
+        {
+            return DatabaseError(ex);
+        }
+    }
 }

@@ -68,6 +68,38 @@ public class Validator
         return "";
     }
 
+    // Title and artist are required, and the length must make sense
+    public static string CheckSong(Song song)
+    {
+        if (song.Title.Trim() == "" || song.Artist.Trim() == "")
+        {
+            return "Title and artist are required";
+        }
+        if (song.Seconds < 30 || song.Seconds > 1800)
+        {
+            return "Length must be between 30 and 1800 seconds";
+        }
+        return "";
+    }
+
+    // Only images, up to 2 MB
+    public static string CheckCover(byte[]? cover, string coverType)
+    {
+        if (cover == null)
+        {
+            return "";
+        }
+        if (!coverType.StartsWith("image/"))
+        {
+            return "Only image files are allowed";
+        }
+        if (cover.Length == 0 || cover.Length > 2 * 1024 * 1024)
+        {
+            return "The image must be between 1 byte and 2 MB";
+        }
+        return "";
+    }
+
     // Not empty, and at most 200 characters
     public static string CheckComment(string text)
     {

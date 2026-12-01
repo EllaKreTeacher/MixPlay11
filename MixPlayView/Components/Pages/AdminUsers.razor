@@ -1,0 +1,130 @@
+@page "/admin/users"
+@inject HttpClient Http
+@inject UserSession Session
+@inject NavigationManager Navigation
+
+@* Admin page: all users, change role, delete with a confirm. The API also refuses non-admins and self-changes. *@
+
+<PageTitle>Manage users</PageTitle>
+
+<h3>Manage users</h3>
+
+@if (ready)
+{
+    @if (toDelete != null)
+    {
+        <div class="alert alert-warning" style="max-width: 520px">
+            Delete @toDelete.UserName? Their likes and comments will be deleted too.
+            <button class="btn btn-danger btn-sm" @onclick="ConfirmDelete">Yes, delete</button>
+            <button class="btn btn-secondary btn-sm" @onclick="CancelDelete">No</button>
+        </div>
+    }
+    <p class="text-danger">@message</p>
+    <table class="table">
+        <thead><tr><th>User name</th><th>Email</th><th>Role</th><th>Joined</th><th></th></tr></thead>
+        <tbody>
+            @foreach (User user in users)
+            {
+                <UserRow User="user" OnChangeRole="ChangeRole" OnDelete="AskDelete" />
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<User> users = new List<User>();
+    private User? toDelete;
+    private bool ready;
+    private string message = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Session.Restore();
+            if (!Session.IsAdmin())
+            {
+                Navigation.NavigateTo("/login");
+                return;
+            }
+            ready = true;
+            await LoadUsers();
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadUsers()
+    {
+        HttpRequestMessage request = Session.CreateRequest(HttpMethod.Get, "api/users");
+        HttpResponseMessage response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            List<User>? result = await response.Content.ReadFromJsonAsync<List<User>>();
+            if (result != null)
+            {
+                users = result;
+            }
+        }
+        else
+        {
+            message = await response.Content.ReadAsStringAsync();
+        }
+    }
+
+    private async Task ChangeRole(User user)
+    {
+        string newRole = "Admin";
+        if (user.RoleName == "Admin")
+        {
+            newRole = "Student";
+        }
+        HttpRequestMessage request = Session.CreateRequest(HttpMethod.Put, "api/users/" + user.Id + "/role");
+        request.Content = JsonContent.Create(newRole);
+        HttpResponseMessage response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            message = user.UserName + " is now " + newRole;
+            await LoadUsers();
+        }
+        else
+        {
+            message = await response.Content.ReadAsStringAsync();
+        }
+    }
+
+    private void AskDelete(User user)
+    {
+        if (user.Id == Session.GetUserId())
+        {
+            message = "You cannot delete yourself";
+            return;
+        }
+        toDelete = user;
+        message = "";
+    }
+
+    private void CancelDelete()
+    {
+        toDelete = null;
+    }
+
+    private async Task ConfirmDelete()
+    {
+        if (toDelete == null)
+        {
+            return;
+        }
+        HttpRequestMessage request = Session.CreateRequest(HttpMethod.Delete, "api/users/" + toDelete.Id);
+        HttpResponseMessage response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            message = "Deleted: " + toDelete.UserName;
+            await LoadUsers();
+        }
+        else
+        {
+            message = await response.Content.ReadAsStringAsync();
+        }
+        toDelete = null;
+    }
+}
