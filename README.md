@@ -1,9 +1,9 @@
-# MixPlay — step 05
+# MixPlay — step 06
 
 Branch `course-steps` of MixPlay11: the project grown stage by stage, for the course
-"יחידה שלישית לכיתה יא ללא י". This commit is the state of the project at the END of stage 05:
+"יחידה שלישית לכיתה יא ללא י". This commit is the state of the project at the END of stage 06:
 
-four empty layers: Model, DAL, MixPlayAPI (api/hello), MixPlayView
+Model: Song, User, Comment with properties
 
 * Database: run `mixplay11_setup.sql` in MySQL Workbench (once — it is the same file in every step).
 * Password: put yours in `MixPlayAPI/appsettings.json`, or (better) in User Secrets.
