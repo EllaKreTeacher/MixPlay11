@@ -4,16 +4,13 @@ using Model;
 
 namespace MixPlayAPI.Controllers;
 
-// api/users — for now only registration
+// api/users — register and login
 [ApiController]
 [Route("api/[controller]")]
-public class UsersController : ControllerBase
+public class UsersController : MixPlayController
 {
-    private readonly UserDB userDB;
-
-    public UsersController(UserDB userDB)
+    public UsersController(UserDB userDB) : base(userDB)
     {
-        this.userDB = userDB;
     }
 
     // POST api/users/register — validation again here, so nobody can skip the page's checks
@@ -49,7 +46,46 @@ public class UsersController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, "Database error: " + ex.Message);
+            return DatabaseError(ex);
         }
     }
+
+    // POST api/users/login — the user, or 401
+    [HttpPost("login")]
+    public async Task<ActionResult<User>> Login([FromBody] User login)
+    {
+        try
+        {
+            User? user = await userDB.LoginAsync(login.UserName, login.Password);
+            if (user == null)
+            {
+                return Unauthorized("Wrong user name or password");
+            }
+            return Ok(user);
+        }
+        catch (Exception ex)
+        {
+            return DatabaseError(ex);
+        }
+    }
+
+    // GET api/users/5 — used by the page to restore the logged-in user after F5
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<User>> GetById(int id)
+    {
+        try
+        {
+            User? user = await userDB.GetByIdAsync(id);
+            if (user == null)
+            {
+                return NotFound();
+            }
+            return Ok(user);
+        }
+        catch (Exception ex)
+        {
+            return DatabaseError(ex);
+        }
+    }
+
 }

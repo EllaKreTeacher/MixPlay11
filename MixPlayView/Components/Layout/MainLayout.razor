@@ -1,6 +1,8 @@
-@inherits LayoutComponentBase
+﻿@inherits LayoutComponentBase
+@inject UserSession Session
+@inject NavigationManager Navigation
 
-@* Layout: the menu on the side and the page in the middle *@
+@* Layout: the menu, and at the top Hello + Logout (and the admin links for admins) *@
 
 <div class="page">
     <div class="sidebar">
@@ -9,7 +11,16 @@
 
     <main>
         <div class="top-row px-4">
-            <a href="register">Register</a>
+            @if (Session.IsLoggedIn())
+            {
+                <span>Hello, @Session.GetUserName()</span>
+                <button class="btn btn-link" @onclick="LogOut">Logout</button>
+            }
+            else
+            {
+                <a href="login">Login</a>
+                <a href="register">Register</a>
+            }
         </div>
 
         <article class="content px-4">
@@ -23,3 +34,21 @@
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    // After F5: load the saved user, then draw the top row again
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Session.Restore();
+            StateHasChanged();
+        }
+    }
+
+    private async Task LogOut()
+    {
+        await Session.LogOut();
+        Navigation.NavigateTo("/login");
+    }
+}

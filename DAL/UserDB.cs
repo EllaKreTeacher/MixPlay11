@@ -31,6 +31,39 @@ public class UserDB
         return user;
     }
 
+    // Q1 (JOIN): the user with this name and password, or null
+    public async Task<User?> LoginAsync(string userName, string password)
+    {
+        using MySqlConnection connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        string sql = SelectUser + "WHERE u.UserName = @userName AND u.Password = @password";
+        using MySqlCommand command = new MySqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@userName", userName);
+        command.Parameters.AddWithValue("@password", password);
+        using DbDataReader reader = await command.ExecuteReaderAsync();
+        if (await reader.ReadAsync())
+        {
+            return ReadUser(reader);
+        }
+        return null;
+    }
+
+    // One user by Id, or null (used to restore the session after F5)
+    public async Task<User?> GetByIdAsync(int id)
+    {
+        using MySqlConnection connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        string sql = SelectUser + "WHERE u.UserID = @id";
+        using MySqlCommand command = new MySqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@id", id);
+        using DbDataReader reader = await command.ExecuteReaderAsync();
+        if (await reader.ReadAsync())
+        {
+            return ReadUser(reader);
+        }
+        return null;
+    }
+
     // Q2: is the user name (or email) already taken?
     public async Task<bool> ExistsAsync(string column, string value)
     {
@@ -59,6 +92,23 @@ public class UserDB
         user.Id = (int)command.LastInsertedId;
         user.RoleName = "Student";
         user.JoinDate = DateTime.Today;
+    }
+
+    // The role name of a user, or "" if there is no such user. The API uses it to check permissions.
+    public async Task<string> GetRoleNameAsync(int userId)
+    {
+        using MySqlConnection connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        string sql = "SELECT r.RoleName FROM Users u " +
+                     "INNER JOIN Roles r ON u.RoleID = r.RoleID WHERE u.UserID = @id";
+        using MySqlCommand command = new MySqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@id", userId);
+        object? result = await command.ExecuteScalarAsync();
+        if (result == null)
+        {
+            return "";
+        }
+        return (string)result;
     }
 
     // A column name can't be a parameter, so it comes only from this closed list

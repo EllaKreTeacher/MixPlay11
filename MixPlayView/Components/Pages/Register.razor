@@ -1,5 +1,7 @@
 @page "/register"
 @inject HttpClient Http
+@inject UserSession Session
+@inject NavigationManager Navigation
 
 @* Registration: the shared Validator checks here first, and the API checks again (and checks duplicates) *@
 
@@ -53,8 +55,8 @@
                 User? created = await response.Content.ReadFromJsonAsync<User>();
                 if (created != null)
                 {
-                    // In stage 12 the new user is also logged in here
-                    message = "Welcome, " + created.UserName + "! Your account was created.";
+                    await Session.LogIn(created);
+                    Navigation.NavigateTo("/");
                 }
             }
             else
