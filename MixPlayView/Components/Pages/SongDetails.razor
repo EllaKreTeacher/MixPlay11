@@ -2,7 +2,7 @@
 @inject HttpClient Http
 @inject UserSession Session
 
-@* One song: like / unlike, and comments. Everything goes through the API. *@
+@* One song: cover (BLOB), like / unlike, and comments. Everything goes through the API. *@
 
 <PageTitle>Song</PageTitle>
 
@@ -14,7 +14,7 @@ else
 {
     <div class="row">
         <div class="col-md-4">
-            <img src="images/no-cover.png" class="img-fluid rounded shadow" alt="@song.Title" />
+            <img src="@Images.ToSource(song)" class="img-fluid rounded shadow" alt="@song.Title" />
         </div>
         <div class="col-md-8">
             <h2>@song.Title</h2>

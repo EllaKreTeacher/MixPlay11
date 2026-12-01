@@ -1,7 +1,7 @@
 namespace Model;
 
-// A song in the catalog. Passes between the layers as JSON, so it uses public properties
-// (JSON only sees public properties — a class with private fields and Get/Set arrives as {}).
+// A song in the catalog. The cover image is stored in the database itself (MEDIUMBLOB)
+// and travels through all four layers as bytes.
 public class Song
 {
     public int Id { get; set; }
@@ -9,6 +9,10 @@ public class Song
     public string Artist { get; set; } = "";
     public string Genre { get; set; } = "";
     public int Seconds { get; set; }
+
+    // The image bytes and their type (for example image/png). Null = no cover yet.
+    public byte[]? Cover { get; set; }
+    public string CoverType { get; set; } = "";
 
     // Calculated by the database: how many users liked the song
     public int Likes { get; set; }
