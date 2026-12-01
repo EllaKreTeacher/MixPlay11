@@ -1,9 +1,9 @@
-# MixPlay — step 15
+# MixPlay — step 17
 
 Branch `course-steps` of MixPlay11: the project grown stage by stage, for the course
-"יחידה שלישית לכיתה יא ללא י". This commit is the state of the project at the END of stage 15:
+"יחידה שלישית לכיתה יא ללא י". This commit is the state of the project at the END of stage 17:
 
-admin pages: songs (with cover upload) and users — the finished project
+bonus: MAUI app on the same API
 
 * Database: run `mixplay11_setup.sql` in MySQL Workbench (once — it is the same file in every step).
 * Password: put yours in `MixPlayAPI/appsettings.json`, or (better) in User Secrets.
