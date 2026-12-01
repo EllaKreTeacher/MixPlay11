@@ -1,6 +1,7 @@
 @page "/catalog"
+@inject HttpClient Http
 
-@* The catalog: a card for every song, and a search box. The songs come from SampleSongs for now. *@
+@* The catalog: the songs come from the API (GET api/songs) — the View never talks to MySQL *@
 
 <PageTitle>Catalog</PageTitle>
 
@@ -8,6 +9,8 @@
 
 <input class="form-control mb-4" style="max-width: 400px" placeholder="Title or artist"
        @bind="search" @bind:event="oninput" />
+
+<p class="text-danger">@message</p>
 
 <div class="row">
     @foreach (Song song in GetFiltered())
@@ -19,6 +22,7 @@
                     <h5 class="card-title">@song.Title</h5>
                     <p class="card-text text-muted">@song.Artist · @song.Genre · @song.GetDurationText()</p>
                     <a href="song/@song.Id" class="btn btn-outline-primary btn-sm">Details</a>
+                    <span class="ms-2">❤ @song.Likes</span>
                 </div>
             </div>
         </div>
@@ -28,10 +32,22 @@
 @code {
     private List<Song> songs = new List<Song>();
     private string search = "";
+    private string message = "";
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        songs = SampleSongs.GetAll();
+        try
+        {
+            List<Song>? result = await Http.GetFromJsonAsync<List<Song>>("api/songs");
+            if (result != null)
+            {
+                songs = result;
+            }
+        }
+        catch (HttpRequestException)
+        {
+            message = "The API is not running";
+        }
     }
 
     // Search in C#: the songs whose title or artist contains the text (in stage 13 the search moves to SQL)

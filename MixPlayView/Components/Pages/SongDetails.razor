@@ -1,12 +1,13 @@
 @page "/song/{Id:int}"
+@inject HttpClient Http
 
-@* One song. The Id comes from the address: song/3 -> Id = 3 *@
+@* One song, from the API: GET api/songs/3 *@
 
 <PageTitle>Song</PageTitle>
 
 @if (song == null)
 {
-    <p>Song not found. <a href="catalog">Back to the catalog</a></p>
+    <p>@message <a href="catalog">Back to the catalog</a></p>
 }
 else
 {
@@ -18,6 +19,7 @@ else
             <h2>@song.Title</h2>
             <p class="lead">@song.Artist</p>
             <p>@song.Genre · @song.GetDurationText()</p>
+            <p>❤ @song.Likes likes</p>
             <p class="mt-3"><a href="catalog">Back to the catalog</a></p>
         </div>
     </div>
@@ -27,9 +29,19 @@ else
     [Parameter] public int Id { get; set; }
 
     private Song? song;
+    private string message = "Loading...";
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
-        song = SampleSongs.GetById(Id);
+        try
+        {
+            song = await Http.GetFromJsonAsync<Song>("api/songs/" + Id);
+            message = "";
+        }
+        catch (HttpRequestException)
+        {
+            song = null;
+            message = "Song not found (or the API is not running).";
+        }
     }
 }
