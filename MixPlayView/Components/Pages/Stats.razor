@@ -1,0 +1,90 @@
+@page "/stats"
+@inject HttpClient Http
+
+@* Statistics: GROUP BY + HAVING (artists) and a subquery (songs above the average) *@
+
+<PageTitle>Statistics</PageTitle>
+
+<h3>Statistics</h3>
+<p class="text-danger">@message</p>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <h5>Artists with at least
+            <input type="number" min="1" style="width: 60px" @bind="minSongs" @bind:after="LoadArtists" />
+            songs</h5>
+        <table class="table table-striped">
+            <thead><tr><th>Artist</th><th>Songs</th><th>Likes</th></tr></thead>
+            <tbody>
+                @foreach (ArtistStat stat in artists)
+                {
+                    <tr><td>@stat.Artist</td><td>@stat.SongCount</td><td>@stat.TotalLikes</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="col-lg-6 mb-4">
+        <h5>Songs with more likes than the average
+            <select style="width: 110px" @bind="genre" @bind:after="LoadAboveAverage">
+                <option value="">all genres</option>
+                <option value="Pop">Pop</option>
+                <option value="Rock">Rock</option>
+            </select>
+        </h5>
+        <table class="table table-striped">
+            <thead><tr><th>Song</th><th>Artist</th><th>Likes</th></tr></thead>
+            <tbody>
+                @foreach (Song song in aboveAverage)
+                {
+                    <tr><td><a href="song/@song.Id">@song.Title</a></td><td>@song.Artist</td><td>@song.Likes</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private List<ArtistStat> artists = new List<ArtistStat>();
+    private List<Song> aboveAverage = new List<Song>();
+    private int minSongs = 2;
+    private string genre = "";
+    private string message = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadArtists();
+        await LoadAboveAverage();
+    }
+
+    private async Task LoadArtists()
+    {
+        try
+        {
+            List<ArtistStat>? result = await Http.GetFromJsonAsync<List<ArtistStat>>("api/songs/stats/artists?minSongs=" + minSongs);
+            if (result != null)
+            {
+                artists = result;
+            }
+        }
+        catch (HttpRequestException)
+        {
+            message = "The API is not running";
+        }
+    }
+
+    private async Task LoadAboveAverage()
+    {
+        try
+        {
+            List<Song>? result = await Http.GetFromJsonAsync<List<Song>>("api/songs/stats/above-average?genre=" + genre);
+            if (result != null)
+            {
+                aboveAverage = result;
+            }
+        }
+        catch (HttpRequestException)
+        {
+            message = "The API is not running";
+        }
+    }
+}

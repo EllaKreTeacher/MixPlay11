@@ -1,19 +1,31 @@
 @page "/catalog"
 @inject HttpClient Http
 
-@* The catalog: the songs come from the API (GET api/songs) — the View never talks to MySQL *@
+@* The catalog: search as you type, and sort by a column — the SQL runs in the DAL, through the API *@
 
 <PageTitle>Catalog</PageTitle>
 
 <h3>Song catalog</h3>
 
-<input class="form-control mb-4" style="max-width: 400px" placeholder="Title or artist"
-       @bind="search" @bind:event="oninput" />
+<div class="d-flex gap-2 mb-4" style="max-width: 600px">
+    <input class="form-control" placeholder="Title or artist"
+           @bind="search" @bind:event="oninput" @bind:after="LoadSongs" />
+    <select class="form-select" style="max-width: 170px" @bind="sort" @bind:after="LoadSongs">
+        <option value="Title">Title</option>
+        <option value="Artist">Artist</option>
+        <option value="Likes">Likes</option>
+        <option value="Seconds">Length</option>
+    </select>
+    <select class="form-select" style="max-width: 130px" @bind="direction" @bind:after="LoadSongs">
+        <option value="asc">Up</option>
+        <option value="desc">Down</option>
+    </select>
+</div>
 
 <p class="text-danger">@message</p>
 
 <div class="row">
-    @foreach (Song song in GetFiltered())
+    @foreach (Song song in songs)
     {
         <div class="col-sm-6 col-lg-4 col-xl-3 mb-4">
             <div class="card h-100 shadow-sm">
@@ -28,40 +40,43 @@
         </div>
     }
 </div>
+@if (songs.Count == 0 && message == "")
+{
+    <p>No songs found.</p>
+}
 
 @code {
     private List<Song> songs = new List<Song>();
     private string search = "";
+    private string sort = "Title";
+    private string direction = "asc";
     private string message = "";
 
     protected override async Task OnInitializedAsync()
     {
+        await LoadSongs();
+    }
+
+    private async Task LoadSongs()
+    {
+        string asc = "true";
+        if (direction == "desc")
+        {
+            asc = "false";
+        }
+        string url = "api/songs?search=" + Uri.EscapeDataString(search) + "&sort=" + sort + "&asc=" + asc;
         try
         {
-            List<Song>? result = await Http.GetFromJsonAsync<List<Song>>("api/songs");
+            List<Song>? result = await Http.GetFromJsonAsync<List<Song>>(url);
             if (result != null)
             {
                 songs = result;
             }
+            message = "";
         }
         catch (HttpRequestException)
         {
             message = "The API is not running";
         }
-    }
-
-    // Search in C#: the songs whose title or artist contains the text (in stage 13 the search moves to SQL)
-    private List<Song> GetFiltered()
-    {
-        List<Song> result = new List<Song>();
-        foreach (Song song in songs)
-        {
-            if (song.Title.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                song.Artist.Contains(search, StringComparison.OrdinalIgnoreCase))
-            {
-                result.Add(song);
-            }
-        }
-        return result;
     }
 }

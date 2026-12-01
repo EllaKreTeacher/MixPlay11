@@ -4,7 +4,7 @@ using Model;
 
 namespace MixPlayAPI.Controllers;
 
-// api/songs — reading songs. The DAL object comes from Program.cs (dependency injection).
+// api/songs — everyone can read; likes need a logged-in user
 [ApiController]
 [Route("api/[controller]")]
 public class SongsController : MixPlayController
@@ -16,13 +16,13 @@ public class SongsController : MixPlayController
         this.songDB = songDB;
     }
 
-    // GET api/songs
+    // GET api/songs?search=cold&sort=Likes&asc=false
     [HttpGet]
-    public async Task<ActionResult<List<Song>>> GetSongs()
+    public async Task<ActionResult<List<Song>>> GetSongs(string search = "", string sort = "Title", bool asc = true)
     {
         try
         {
-            return Ok(await songDB.GetSongsAsync());
+            return Ok(await songDB.GetSongsAsync(search, sort, asc));
         }
         catch (Exception ex)
         {
@@ -48,4 +48,71 @@ public class SongsController : MixPlayController
             return DatabaseError(ex);
         }
     }
+
+    // POST api/songs/2/like — like or unlike (logged-in users). Returns true if now liked.
+    [HttpPost("{id:int}/like")]
+    public async Task<ActionResult<bool>> ToggleLike(int id)
+    {
+        int userId = await GetCallerIdAsync();
+        if (userId == 0)
+        {
+            return Unauthorized("Please log in");
+        }
+        try
+        {
+            return Ok(await songDB.ToggleLikeAsync(id, userId));
+        }
+        catch (Exception ex)
+        {
+            return DatabaseError(ex);
+        }
+    }
+
+    // GET api/songs/2/liked — did the calling user like this song?
+    [HttpGet("{id:int}/liked")]
+    public async Task<ActionResult<bool>> HasLiked(int id)
+    {
+        int userId = await GetCallerIdAsync();
+        if (userId == 0)
+        {
+            return Ok(false);
+        }
+        try
+        {
+            return Ok(await songDB.HasLikedAsync(id, userId));
+        }
+        catch (Exception ex)
+        {
+            return DatabaseError(ex);
+        }
+    }
+
+    // GET api/songs/stats/artists?minSongs=2 — GROUP BY + HAVING
+    [HttpGet("stats/artists")]
+    public async Task<ActionResult<List<ArtistStat>>> ArtistStats(int minSongs = 1)
+    {
+        try
+        {
+            return Ok(await songDB.GetArtistStatsAsync(minSongs));
+        }
+        catch (Exception ex)
+        {
+            return DatabaseError(ex);
+        }
+    }
+
+    // GET api/songs/stats/above-average?genre=Pop — subquery
+    [HttpGet("stats/above-average")]
+    public async Task<ActionResult<List<Song>>> AboveAverage(string genre = "")
+    {
+        try
+        {
+            return Ok(await songDB.GetAboveAverageAsync(genre));
+        }
+        catch (Exception ex)
+        {
+            return DatabaseError(ex);
+        }
+    }
+
 }

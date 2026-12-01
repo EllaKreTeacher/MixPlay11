@@ -67,4 +67,18 @@ public class Validator
         }
         return "";
     }
+
+    // Not empty, and at most 200 characters
+    public static string CheckComment(string text)
+    {
+        if (text.Trim() == "")
+        {
+            return "Please write a comment";
+        }
+        if (text.Length > 200)
+        {
+            return "A comment can have at most 200 characters";
+        }
+        return "";
+    }
 }
