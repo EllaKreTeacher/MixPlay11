@@ -1,9 +1,9 @@
-# MixPlay — step 07
+# MixPlay — step 09
 
 Branch `course-steps` of MixPlay11: the project grown stage by stage, for the course
-"יחידה שלישית לכיתה יא ללא י". This commit is the state of the project at the END of stage 07:
+"יחידה שלישית לכיתה יא ללא י". This commit is the state of the project at the END of stage 09:
 
-Blazor pages: Home, Catalog with search, SongDetails (songs typed in the code)
+DAL + API: SongDB reads songs from MySQL, GET api/songs and api/songs/{id}
 
 * Database: run `mixplay11_setup.sql` in MySQL Workbench (once — it is the same file in every step).
 * Password: put yours in `MixPlayAPI/appsettings.json`, or (better) in User Secrets.
