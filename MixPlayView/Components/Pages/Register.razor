@@ -1,0 +1,70 @@
+@page "/register"
+@inject HttpClient Http
+
+@* Registration: the shared Validator checks here first, and the API checks again (and checks duplicates) *@
+
+<PageTitle>Register</PageTitle>
+
+<h3>Register</h3>
+<div style="max-width: 350px">
+    <input class="form-control mb-2" @bind="userName" placeholder="User name" />
+    <input class="form-control mb-2" @bind="email" placeholder="Email" />
+    <input class="form-control mb-2" type="password" @bind="password" placeholder="Password" />
+    <input class="form-control mb-2" type="password" @bind="confirm" placeholder="Password again" />
+    <button class="btn btn-primary" @onclick="RegisterUser">Register</button>
+    <p class="text-danger mt-2">@message</p>
+</div>
+
+@code {
+    private string userName = "";
+    private string email = "";
+    private string password = "";
+    private string confirm = "";
+    private string message = "";
+
+    private async Task RegisterUser()
+    {
+        message = Validator.CheckUserName(userName);
+        if (message == "")
+        {
+            message = Validator.CheckEmail(email);
+        }
+        if (message == "")
+        {
+            message = Validator.CheckPassword(password);
+        }
+        if (message == "" && password != confirm)
+        {
+            message = "The two passwords are not the same";
+        }
+        if (message != "")
+        {
+            return;
+        }
+        User user = new User();
+        user.UserName = userName;
+        user.Email = email;
+        user.Password = password;
+        try
+        {
+            HttpResponseMessage response = await Http.PostAsJsonAsync("api/users/register", user);
+            if (response.IsSuccessStatusCode)
+            {
+                User? created = await response.Content.ReadFromJsonAsync<User>();
+                if (created != null)
+                {
+                    // In stage 12 the new user is also logged in here
+                    message = "Welcome, " + created.UserName + "! Your account was created.";
+                }
+            }
+            else
+            {
+                message = await response.Content.ReadAsStringAsync();
+            }
+        }
+        catch (HttpRequestException)
+        {
+            message = "The API is not running";
+        }
+    }
+}
