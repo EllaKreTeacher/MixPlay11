@@ -1,0 +1,109 @@
+@page "/song/{Id:int}"
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject MobileSession Session
+
+@* One song: like / unlike and comments, through the same API *@
+
+@if (song != null)
+{
+    <img src="@Images.ToSource(song)" class="img-fluid rounded mb-3" alt="@song.Title" />
+    <h4>@song.Title</h4>
+    <p class="text-muted">@song.Artist · @song.Genre · @song.GetDurationText()</p>
+    <button class="btn btn-danger w-100 mb-3" @onclick="ToggleLike">@GetLikeText() (@song.Likes)</button>
+
+    <h5>Comments</h5>
+    <textarea class="form-control mb-2" rows="2" @bind="newComment" placeholder="Write a comment"></textarea>
+    <button class="btn btn-primary btn-sm mb-2" @onclick="AddComment">Send</button>
+    <span class="text-danger ms-2">@message</span>
+    @foreach (Comment comment in comments)
+    {
+        <div class="border rounded p-2 mb-2">
+            <b>@comment.UserName</b> <small class="text-muted">@comment.Created.ToString("dd/MM HH:mm")</small>
+            <div>@comment.Text</div>
+        </div>
+    }
+}
+<p><a href="songs">← Back</a></p>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Song? song;
+    private List<Comment> comments = new List<Comment>();
+    private bool liked;
+    private string newComment = "";
+    private string message = "";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await Load();
+        HttpRequestMessage request = Session.CreateRequest(HttpMethod.Get, "api/songs/" + Id + "/liked");
+        HttpResponseMessage response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            liked = await response.Content.ReadFromJsonAsync<bool>();
+        }
+    }
+
+    private async Task Load()
+    {
+        try
+        {
+            song = await Http.GetFromJsonAsync<Song>("api/songs/" + Id);
+            List<Comment>? result = await Http.GetFromJsonAsync<List<Comment>>("api/comments/song/" + Id);
+            if (result != null)
+            {
+                comments = result;
+            }
+        }
+        catch (HttpRequestException)
+        {
+            message = "Cannot reach the API";
+        }
+    }
+
+    private string GetLikeText()
+    {
+        if (liked)
+        {
+            return "💔 Unlike";
+        }
+        return "❤ Like";
+    }
+
+    private async Task ToggleLike()
+    {
+        HttpRequestMessage request = Session.CreateRequest(HttpMethod.Post, "api/songs/" + Id + "/like");
+        HttpResponseMessage response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            liked = await response.Content.ReadFromJsonAsync<bool>();
+            await Load();
+        }
+    }
+
+    private async Task AddComment()
+    {
+        message = Validator.CheckComment(newComment);
+        if (message != "")
+        {
+            return;
+        }
+        Comment comment = new Comment();
+        comment.SongId = Id;
+        comment.Text = newComment;
+        HttpRequestMessage request = Session.CreateRequest(HttpMethod.Post, "api/comments");
+        request.Content = JsonContent.Create(comment);
+        HttpResponseMessage response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            newComment = "";
+            await Load();
+        }
+        else
+        {
+            message = await response.Content.ReadAsStringAsync();
+        }
+    }
+}

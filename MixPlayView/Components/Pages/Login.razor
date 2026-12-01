@@ -1,0 +1,51 @@
+@page "/login"
+@inject HttpClient Http
+@inject UserSession Session
+@inject NavigationManager Navigation
+
+@* Login: the API checks the name and password, and the user is saved in the session *@
+
+<PageTitle>Login</PageTitle>
+
+<h3>Login</h3>
+<div style="max-width: 350px">
+    <input class="form-control mb-2" @bind="userName" placeholder="User name" />
+    <input class="form-control mb-2" type="password" @bind="password" placeholder="Password" />
+    <button class="btn btn-primary" @onclick="LogIn">Login</button>
+    <p class="text-danger mt-2">@message</p>
+    <p>No account yet? <a href="register">Register</a></p>
+</div>
+
+@code {
+    private string userName = "";
+    private string password = "";
+    private string message = "";
+
+    private async Task LogIn()
+    {
+        User login = new User();
+        login.UserName = userName;
+        login.Password = password;
+        try
+        {
+            HttpResponseMessage response = await Http.PostAsJsonAsync("api/users/login", login);
+            if (response.IsSuccessStatusCode)
+            {
+                User? user = await response.Content.ReadFromJsonAsync<User>();
+                if (user != null)
+                {
+                    await Session.LogIn(user);
+                    Navigation.NavigateTo("/");
+                }
+            }
+            else
+            {
+                message = await response.Content.ReadAsStringAsync();
+            }
+        }
+        catch (HttpRequestException)
+        {
+            message = "The API is not running";
+        }
+    }
+}

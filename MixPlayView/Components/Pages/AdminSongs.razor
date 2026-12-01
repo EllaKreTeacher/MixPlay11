@@ -1,0 +1,198 @@
+@page "/admin/songs"
+@inject HttpClient Http
+@inject UserSession Session
+@inject NavigationManager Navigation
+
+@* Admin page: add, edit and delete songs, and upload a cover image (it is saved in the database as BLOB) *@
+
+<PageTitle>Manage songs</PageTitle>
+
+<h3>Manage songs</h3>
+
+@if (ready)
+{
+    <div class="card p-3 mb-3" style="max-width: 520px">
+        <h5>@GetFormTitle()</h5>
+        <input class="form-control mb-2" @bind="editing.Title" placeholder="Title" />
+        <input class="form-control mb-2" @bind="editing.Artist" placeholder="Artist" />
+        <input class="form-control mb-2" @bind="editing.Genre" placeholder="Genre (Pop, Rock...)" />
+        <input class="form-control mb-2" type="number" @bind="editing.Seconds" placeholder="Length in seconds" />
+        <div class="mb-2">
+            <InputFile OnChange="LoadCover" accept="image/*" />
+            @if (editing.Cover != null)
+            {
+                <img src="@Images.ToSource(editing)" width="60" height="60" class="rounded ms-2" alt="" />
+            }
+        </div>
+        <div>
+            <button class="btn btn-primary" @onclick="Save">Save</button>
+            <button class="btn btn-secondary" @onclick="NewSong">Clear</button>
+        </div>
+    </div>
+
+    @if (toDelete != null)
+    {
+        <div class="alert alert-warning" style="max-width: 520px">
+            Delete "@toDelete.Title"? Its likes and comments will be deleted too.
+            <button class="btn btn-danger btn-sm" @onclick="ConfirmDelete">Yes, delete</button>
+            <button class="btn btn-secondary btn-sm" @onclick="CancelDelete">No</button>
+        </div>
+    }
+    <p class="text-danger">@message</p>
+
+    <table class="table align-middle">
+        <thead><tr><th></th><th>Title</th><th>Artist</th><th>Genre</th><th>Length</th><th>Likes</th><th></th></tr></thead>
+        <tbody>
+            @foreach (Song song in songs)
+            {
+                <SongRow Song="song" OnEdit="Edit" OnDelete="AskDelete" />
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private const long MaxFileSize = 2 * 1024 * 1024;
+    private List<Song> songs = new List<Song>();
+    private Song editing = new Song();
+    private Song? toDelete;
+    private bool ready;
+    private string message = "";
+
+    // Admins only: first restore the session (after F5), then check
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Session.Restore();
+            if (!Session.IsAdmin())
+            {
+                Navigation.NavigateTo("/login");
+                return;
+            }
+            ready = true;
+            await LoadSongs();
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadSongs()
+    {
+        List<Song>? result = await Http.GetFromJsonAsync<List<Song>>("api/songs?sort=Title&asc=true");
+        if (result != null)
+        {
+            songs = result;
+        }
+    }
+
+    private string GetFormTitle()
+    {
+        if (editing.Id == 0)
+        {
+            return "New song";
+        }
+        return "Edit: " + editing.Title;
+    }
+
+    // The file is read into bytes here, sent as JSON, and saved by the DAL in a MEDIUMBLOB column
+    private async Task LoadCover(InputFileChangeEventArgs e)
+    {
+        IBrowserFile file = e.File;
+        message = Validator.CheckCover(new byte[1], file.ContentType);
+        if (message != "")
+        {
+            return;
+        }
+        if (file.Size > MaxFileSize)
+        {
+            message = "The image must be up to 2 MB";
+            return;
+        }
+        using Stream stream = file.OpenReadStream(MaxFileSize);
+        using MemoryStream memory = new MemoryStream();
+        await stream.CopyToAsync(memory);
+        editing.Cover = memory.ToArray();
+        editing.CoverType = file.ContentType;
+    }
+
+    private void Edit(Song song)
+    {
+        editing = new Song();
+        editing.Id = song.Id;
+        editing.Title = song.Title;
+        editing.Artist = song.Artist;
+        editing.Genre = song.Genre;
+        editing.Seconds = song.Seconds;
+        editing.Cover = song.Cover;
+        editing.CoverType = song.CoverType;
+        toDelete = null;
+        message = "";
+    }
+
+    private void NewSong()
+    {
+        editing = new Song();
+        message = "";
+    }
+
+    private async Task Save()
+    {
+        message = Validator.CheckSong(editing);
+        if (message != "")
+        {
+            return;
+        }
+        HttpRequestMessage request;
+        if (editing.Id == 0)
+        {
+            request = Session.CreateRequest(HttpMethod.Post, "api/songs");
+        }
+        else
+        {
+            request = Session.CreateRequest(HttpMethod.Put, "api/songs/" + editing.Id);
+        }
+        request.Content = JsonContent.Create(editing);
+        HttpResponseMessage response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            message = "Saved: " + editing.Title;
+            editing = new Song();
+            await LoadSongs();
+        }
+        else
+        {
+            message = await response.Content.ReadAsStringAsync();
+        }
+    }
+
+    private void AskDelete(Song song)
+    {
+        toDelete = song;
+        message = "";
+    }
+
+    private void CancelDelete()
+    {
+        toDelete = null;
+    }
+
+    private async Task ConfirmDelete()
+    {
+        if (toDelete == null)
+        {
+            return;
+        }
+        HttpRequestMessage request = Session.CreateRequest(HttpMethod.Delete, "api/songs/" + toDelete.Id);
+        HttpResponseMessage response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            message = "Deleted: " + toDelete.Title;
+            await LoadSongs();
+        }
+        else
+        {
+            message = await response.Content.ReadAsStringAsync();
+        }
+        toDelete = null;
+    }
+}

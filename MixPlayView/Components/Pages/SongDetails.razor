@@ -1,0 +1,169 @@
+@page "/song/{Id:int}"
+@inject HttpClient Http
+@inject UserSession Session
+
+@* One song: cover (BLOB), like / unlike, and comments. Everything goes through the API. *@
+
+<PageTitle>Song</PageTitle>
+
+@if (song == null)
+{
+    <p>@message <a href="catalog">Back to the catalog</a></p>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-4">
+            <img src="@Images.ToSource(song)" class="img-fluid rounded shadow" alt="@song.Title" />
+        </div>
+        <div class="col-md-8">
+            <h2>@song.Title</h2>
+            <p class="lead">@song.Artist</p>
+            <p>@song.Genre · @song.GetDurationText()</p>
+            <p>❤ @song.Likes likes</p>
+            @if (Session.IsLoggedIn())
+            {
+                <button class="btn btn-danger" @onclick="ToggleLike">@GetLikeText()</button>
+            }
+            else
+            {
+                <p><a href="login">Log in</a> to like and comment.</p>
+            }
+            <p class="mt-3"><a href="catalog">Back to the catalog</a></p>
+        </div>
+    </div>
+
+    <h4 class="mt-4">Comments</h4>
+    @if (Session.IsLoggedIn())
+    {
+        <div class="mb-3" style="max-width: 500px">
+            <textarea class="form-control mb-2" rows="2" @bind="newComment" placeholder="Write a comment"></textarea>
+            <button class="btn btn-primary btn-sm" @onclick="AddComment">Send</button>
+            <span class="text-danger ms-2">@message</span>
+        </div>
+    }
+    @foreach (Comment comment in comments)
+    {
+        <CommentBox Comment="comment" CanDelete="CanDelete(comment)" OnDelete="DeleteComment" />
+    }
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Song? song;
+    private List<Comment> comments = new List<Comment>();
+    private bool liked;
+    private string newComment = "";
+    private string message = "Loading...";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadSong();
+    }
+
+    // After F5 the session is restored here, and then we know if this user liked the song
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Session.Restore();
+            await LoadLiked();
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadSong()
+    {
+        try
+        {
+            song = await Http.GetFromJsonAsync<Song>("api/songs/" + Id);
+            List<Comment>? result = await Http.GetFromJsonAsync<List<Comment>>("api/comments/song/" + Id);
+            if (result != null)
+            {
+                comments = result;
+            }
+            message = "";
+        }
+        catch (HttpRequestException)
+        {
+            song = null;
+            message = "Song not found (or the API is not running).";
+        }
+    }
+
+    private async Task LoadLiked()
+    {
+        if (!Session.IsLoggedIn())
+        {
+            liked = false;
+            return;
+        }
+        HttpRequestMessage request = Session.CreateRequest(HttpMethod.Get, "api/songs/" + Id + "/liked");
+        HttpResponseMessage response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            liked = await response.Content.ReadFromJsonAsync<bool>();
+        }
+    }
+
+    private string GetLikeText()
+    {
+        if (liked)
+        {
+            return "💔 Unlike";
+        }
+        return "❤ Like";
+    }
+
+    private async Task ToggleLike()
+    {
+        HttpRequestMessage request = Session.CreateRequest(HttpMethod.Post, "api/songs/" + Id + "/like");
+        HttpResponseMessage response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            liked = await response.Content.ReadFromJsonAsync<bool>();
+            await LoadSong();
+        }
+    }
+
+    private async Task AddComment()
+    {
+        message = Validator.CheckComment(newComment);
+        if (message != "")
+        {
+            return;
+        }
+        Comment comment = new Comment();
+        comment.SongId = Id;
+        comment.Text = newComment;
+        HttpRequestMessage request = Session.CreateRequest(HttpMethod.Post, "api/comments");
+        request.Content = JsonContent.Create(comment);
+        HttpResponseMessage response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            newComment = "";
+            await LoadSong();
+        }
+        else
+        {
+            message = await response.Content.ReadAsStringAsync();
+        }
+    }
+
+    // The writer or an admin may delete a comment (the API checks this again)
+    private bool CanDelete(Comment comment)
+    {
+        return comment.UserId == Session.GetUserId() || Session.IsAdmin();
+    }
+
+    private async Task DeleteComment(Comment comment)
+    {
+        HttpRequestMessage request = Session.CreateRequest(HttpMethod.Delete, "api/comments/" + comment.Id);
+        HttpResponseMessage response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            await LoadSong();
+        }
+    }
+}

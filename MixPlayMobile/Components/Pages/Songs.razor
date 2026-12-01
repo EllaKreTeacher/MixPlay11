@@ -1,0 +1,56 @@
+@page "/songs"
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject MobileSession Session
+@inject NavigationManager Navigation
+
+@* The song list, with covers and search — the same api/songs as the website *@
+
+<input class="form-control mb-3" placeholder="Search a title or artist"
+       @bind="search" @bind:event="oninput" @bind:after="LoadSongs" />
+<p class="text-danger">@message</p>
+
+@foreach (Song song in songs)
+{
+    <a href="song/@song.Id" class="d-flex align-items-center mb-2 p-2 border rounded text-decoration-none text-dark">
+        <img src="@Images.ToSource(song)" width="56" height="56" class="rounded me-3" alt="" />
+        <div class="flex-grow-1">
+            <div><b>@song.Title</b></div>
+            <small class="text-muted">@song.Artist · @song.GetDurationText()</small>
+        </div>
+        <span>❤ @song.Likes</span>
+    </a>
+}
+
+@code {
+    private List<Song> songs = new List<Song>();
+    private string search = "";
+    private string message = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Session.IsLoggedIn())
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+        await LoadSongs();
+    }
+
+    private async Task LoadSongs()
+    {
+        try
+        {
+            List<Song>? result = await Http.GetFromJsonAsync<List<Song>>("api/songs?search=" + Uri.EscapeDataString(search) + "&sort=Likes&asc=false");
+            if (result != null)
+            {
+                songs = result;
+            }
+            message = "";
+        }
+        catch (HttpRequestException)
+        {
+            message = "Cannot reach the API";
+        }
+    }
+}

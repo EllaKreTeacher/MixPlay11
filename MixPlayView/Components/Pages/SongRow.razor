@@ -1,0 +1,30 @@
+@* One row in the admin songs table. Tells the page which song was clicked (no lambda needed) *@
+
+<tr>
+    <td><img src="@Images.ToSource(Song)" width="48" height="48" class="rounded" alt="" /></td>
+    <td>@Song.Title</td>
+    <td>@Song.Artist</td>
+    <td>@Song.Genre</td>
+    <td>@Song.GetDurationText()</td>
+    <td>@Song.Likes</td>
+    <td>
+        <button class="btn btn-sm btn-outline-primary" @onclick="Edit">Edit</button>
+        <button class="btn btn-sm btn-outline-danger" @onclick="Delete">Delete</button>
+    </td>
+</tr>
+
+@code {
+    [Parameter] public Song Song { get; set; } = new Song();
+    [Parameter] public EventCallback<Song> OnEdit { get; set; }
+    [Parameter] public EventCallback<Song> OnDelete { get; set; }
+
+    private async Task Edit()
+    {
+        await OnEdit.InvokeAsync(Song);
+    }
+
+    private async Task Delete()
+    {
+        await OnDelete.InvokeAsync(Song);
+    }
+}
