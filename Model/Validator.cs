@@ -85,6 +85,24 @@ public class Validator
         return "";
     }
 
+    // Only images, up to 2 MB (song covers and profile pictures)
+    public static string CheckCover(byte[]? cover, string coverType)
+    {
+        if (cover == null)
+        {
+            return "";
+        }
+        if (!coverType.StartsWith("image/"))
+        {
+            return "Only image files are allowed";
+        }
+        if (cover.Length == 0 || cover.Length > 2 * 1024 * 1024)
+        {
+            return "The image must be between 1 byte and 2 MB";
+        }
+        return "";
+    }
+
     // Not empty, and at most 200 characters
     public static string CheckComment(string text)
     {

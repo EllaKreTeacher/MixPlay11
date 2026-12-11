@@ -12,7 +12,8 @@ public class SongDB : BaseDB
     }
 
     private const string SelectSong =
-        "SELECT s.SongID, s.Title, s.Artist, s.Genre, s.Seconds, COUNT(l.UserID) AS Likes " +
+        "SELECT s.SongID, s.Title, s.Artist, s.Genre, s.Seconds, s.Cover, s.CoverType, " +
+        "COUNT(l.UserID) AS Likes " +
         "FROM Songs s LEFT JOIN Likes l ON l.SongID = s.SongID ";
 
     private Song ReadSong(DbDataReader reader)
@@ -23,6 +24,11 @@ public class SongDB : BaseDB
         song.Artist = (string)reader["Artist"];
         song.Genre = (string)reader["Genre"];
         song.Seconds = (int)reader["Seconds"];
+        if (reader["Cover"] != DBNull.Value)
+        {
+            song.Cover = (byte[])reader["Cover"];
+        }
+        song.CoverType = (string)reader["CoverType"];
         song.Likes = Convert.ToInt32(reader["Likes"]);
         return song;
     }

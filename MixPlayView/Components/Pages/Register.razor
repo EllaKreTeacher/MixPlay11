@@ -14,17 +14,49 @@
     <input class="form-control mb-2" @bind="email" placeholder="Email" />
     <input class="form-control mb-2" type="password" @bind="password" placeholder="Password" />
     <input class="form-control mb-2" type="password" @bind="confirm" placeholder="Password again" />
+    <div class="mb-2">
+        <label class="form-label">Profile picture (not required)</label>
+        <InputFile OnChange="LoadImage" accept="image/*" class="form-control" />
+        @if (image != null)
+        {
+            <img src="data:@imageType;base64,@Convert.ToBase64String(image)" width="80" height="80" class="rounded-circle mt-2" alt="" />
+        }
+    </div>
     <button class="btn btn-primary" @onclick="RegisterUser">Register</button>
     <p class="text-danger mt-2">@message</p>
 </div>
 
 @code {
+    private const long MaxFileSize = 2 * 1024 * 1024;
     private string fullName = "";
     private string userName = "";
     private string email = "";
     private string password = "";
     private string confirm = "";
     private string message = "";
+    private byte[]? image;
+    private string imageType = "";
+
+    // The picture is read into bytes here, sent as JSON, and saved by the DAL in a MEDIUMBLOB column
+    private async Task LoadImage(InputFileChangeEventArgs e)
+    {
+        IBrowserFile file = e.File;
+        message = Validator.CheckCover(new byte[1], file.ContentType);
+        if (message != "")
+        {
+            return;
+        }
+        if (file.Size > MaxFileSize)
+        {
+            message = "The image must be up to 2 MB";
+            return;
+        }
+        using Stream stream = file.OpenReadStream(MaxFileSize);
+        using MemoryStream memory = new MemoryStream();
+        await stream.CopyToAsync(memory);
+        image = memory.ToArray();
+        imageType = file.ContentType;
+    }
 
     private async Task RegisterUser()
     {
@@ -54,6 +86,8 @@
         user.UserName = userName;
         user.Email = email;
         user.Password = password;
+        user.ProfileImage = image;
+        user.ProfileImageType = imageType;
         try
         {
             HttpResponseMessage response = await Http.PostAsJsonAsync("api/users/register", user);

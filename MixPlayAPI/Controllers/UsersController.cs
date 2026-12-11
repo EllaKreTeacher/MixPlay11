@@ -4,7 +4,7 @@ using Model;
 
 namespace MixPlayAPI.Controllers;
 
-// api/users — register and login
+// api/users — register, login and the profile
 [ApiController]
 [Route("api/[controller]")]
 public class UsersController : MixPlayController
@@ -30,6 +30,10 @@ public class UsersController : MixPlayController
         {
             error = Validator.CheckPassword(user.Password);
         }
+        if (error == "")
+        {
+            error = Validator.CheckCover(user.ProfileImage, user.ProfileImageType);
+        }
         if (error != "")
         {
             return BadRequest(error);
@@ -46,6 +50,7 @@ public class UsersController : MixPlayController
             }
             await userDB.AddAsync(user);
             user.Password = "";
+            user.ProfileImage = null;
             return Ok(user);
         }
         catch (Exception ex)
@@ -85,6 +90,61 @@ public class UsersController : MixPlayController
                 return NotFound();
             }
             return Ok(user);
+        }
+        catch (Exception ex)
+        {
+            return DatabaseError(ex);
+        }
+    }
+
+    // GET api/users/5/profile — the user with the profile picture. Only the user himself, or an admin
+    [HttpGet("{id:int}/profile")]
+    public async Task<ActionResult<User>> GetProfile(int id)
+    {
+        if (id != await GetCallerIdAsync() && !await IsAdminAsync())
+        {
+            return StatusCode(403, "You can see only your own profile");
+        }
+        try
+        {
+            User? user = await userDB.GetProfileAsync(id);
+            if (user == null)
+            {
+                return NotFound();
+            }
+            return Ok(user);
+        }
+        catch (Exception ex)
+        {
+            return DatabaseError(ex);
+        }
+    }
+
+    // PUT api/users/5/profile — full name and picture. Only the user himself
+    [HttpPut("{id:int}/profile")]
+    public async Task<IActionResult> UpdateProfile(int id, [FromBody] User user)
+    {
+        if (id != await GetCallerIdAsync())
+        {
+            return StatusCode(403, "You can change only your own profile");
+        }
+        string error = Validator.CheckFullName(user.FullName);
+        if (error == "")
+        {
+            error = Validator.CheckCover(user.ProfileImage, user.ProfileImageType);
+        }
+        if (error != "")
+        {
+            return BadRequest(error);
+        }
+        user.Id = id;
+        try
+        {
+            if (await userDB.UpdateProfileAsync(user))
+            {
+                return NoContent();
+            }
+            return NotFound();
         }
         catch (Exception ex)
         {

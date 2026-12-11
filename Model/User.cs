@@ -18,7 +18,10 @@ public class User
     public string RoleName { get; set; } = "";
     public DateTime JoinDate { get; set; }
 
-    // In stage 14: the profile picture (BLOB)
+    // The profile picture (BLOB) and its type, for example "image/png". Null = no picture.
+    // Only register and the profile page send it: lists of users do not carry the pictures.
+    public byte[]? ProfileImage { get; set; }
+    public string ProfileImageType { get; set; } = "";
 
     public User() { }
 }
