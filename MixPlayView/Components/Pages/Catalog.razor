@@ -1,0 +1,51 @@
+@page "/catalog"
+
+@* The catalog: a card for every song, and a search box. The songs come from SampleSongs for now. *@
+
+<PageTitle>Catalog</PageTitle>
+
+<h3>Song catalog</h3>
+
+<input class="form-control mb-4" style="max-width: 400px" placeholder="Title or artist"
+       @bind="search" @bind:event="oninput" />
+
+<div class="row">
+    @foreach (Song song in GetFiltered())
+    {
+        <div class="col-sm-6 col-lg-4 col-xl-3 mb-4">
+            <div class="card h-100 shadow-sm">
+                <img src="images/no-cover.png" class="card-img-top" alt="@song.Title" />
+                <div class="card-body">
+                    <h5 class="card-title">@song.Title</h5>
+                    <p class="card-text text-muted">@song.Artist · @song.Genre · @song.GetDurationText()</p>
+                    <a href="song/@song.Id" class="btn btn-outline-primary btn-sm">Details</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Song> songs = new List<Song>();
+    private string search = "";
+
+    protected override void OnInitialized()
+    {
+        songs = SampleSongs.GetAll();
+    }
+
+    // Search in C#: the songs whose title or artist contains the text (in stage 13 the search moves to SQL)
+    private List<Song> GetFiltered()
+    {
+        List<Song> result = new List<Song>();
+        foreach (Song song in songs)
+        {
+            if (song.Title.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                song.Artist.Contains(search, StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add(song);
+            }
+        }
+        return result;
+    }
+}
