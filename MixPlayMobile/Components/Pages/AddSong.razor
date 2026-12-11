@@ -1,0 +1,108 @@
+@page "/add-song"
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject MobileSession Session
+@inject NavigationManager Navigation
+
+@* Admins only: a new song with a cover from the camera or the gallery, sent to the API and saved as BLOB *@
+
+<h4>Add a song</h4>
+<input class="form-control mb-2" @bind="song.Title" placeholder="Title" />
+<input class="form-control mb-2" @bind="song.Artist" placeholder="Artist" />
+<input class="form-control mb-2" @bind="song.Genre" placeholder="Genre" />
+<input class="form-control mb-2" type="number" @bind="song.Seconds" placeholder="Length in seconds" />
+
+<div class="d-flex gap-2 mb-2">
+    <button class="btn btn-outline-secondary flex-fill" @onclick="TakePhoto">📷 Camera</button>
+    <button class="btn btn-outline-secondary flex-fill" @onclick="PickPhoto">🖼 Gallery</button>
+</div>
+@if (song.Cover != null)
+{
+    <img src="@Images.ToSource(song)" class="rounded mb-2" style="width: 120px" alt="" />
+}
+<button class="btn btn-primary w-100" @onclick="Save">Save</button>
+<p class="mt-2 text-danger">@message</p>
+
+@code {
+    private Song song = new Song();
+    private string message = "";
+
+    protected override void OnInitialized()
+    {
+        if (!Session.IsLoggedIn())
+        {
+            Navigation.NavigateTo("/");
+        }
+        else if (!Session.IsAdmin())
+        {
+            Navigation.NavigateTo("songs");
+        }
+    }
+
+    // The camera, where the device has one (on a computer it may not)
+    private async Task TakePhoto()
+    {
+        if (!MediaPicker.Default.IsCaptureSupported)
+        {
+            message = "This device has no camera — use Gallery";
+            return;
+        }
+        FileResult? file = await MediaPicker.Default.CapturePhotoAsync();
+        await LoadFile(file);
+    }
+
+    private async Task PickPhoto()
+    {
+        List<FileResult> picked = await MediaPicker.Default.PickPhotosAsync();
+        if (picked.Count > 0)
+        {
+            await LoadFile(picked[0]);
+        }
+    }
+
+    // Reads the photo into bytes, exactly like InputFile in the website
+    private async Task LoadFile(FileResult? file)
+    {
+        if (file == null)
+        {
+            return;
+        }
+        using Stream stream = await file.OpenReadAsync();
+        using MemoryStream memory = new MemoryStream();
+        await stream.CopyToAsync(memory);
+        song.Cover = memory.ToArray();
+        song.CoverType = file.ContentType;
+        message = Validator.CheckCover(song.Cover, song.CoverType);
+    }
+
+    private async Task Save()
+    {
+        message = Validator.CheckSong(song);
+        if (message == "")
+        {
+            message = Validator.CheckCover(song.Cover, song.CoverType);
+        }
+        if (message != "")
+        {
+            return;
+        }
+        HttpRequestMessage request = Session.CreateRequest(HttpMethod.Post, "api/songs");
+        request.Content = JsonContent.Create(song);
+        try
+        {
+            HttpResponseMessage response = await Http.SendAsync(request);
+            if (response.IsSuccessStatusCode)
+            {
+                Navigation.NavigateTo("songs");
+            }
+            else
+            {
+                message = await response.Content.ReadAsStringAsync();
+            }
+        }
+        catch (HttpRequestException)
+        {
+            message = "Cannot reach the API";
+        }
+    }
+}

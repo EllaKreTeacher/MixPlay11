@@ -1,6 +1,7 @@
 <Solution>
   <Project Path="DAL/DAL.csproj" />
   <Project Path="MixPlayAPI/MixPlayAPI.csproj" />
+  <Project Path="MixPlayMobile/MixPlayMobile.csproj" />
   <Project Path="MixPlayView/MixPlayView.csproj" />
   <Project Path="Model/Model.csproj" />
 </Solution>

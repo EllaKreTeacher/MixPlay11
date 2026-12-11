@@ -1,0 +1,41 @@
+﻿@inherits LayoutComponentBase
+@inject MobileSession Session
+@inject NavigationManager Navigation
+
+@* A phone layout: a bar at the top, the screen in the middle, and tabs at the bottom *@
+
+<div class="d-flex flex-column" style="min-height: 100vh">
+    <div class="d-flex align-items-center justify-content-between px-3 py-2 text-white" style="background: #8b5cf6">
+        <b>🎵 MixPlay</b>
+        @if (Session.IsLoggedIn())
+        {
+            <span>
+                @Session.GetUserName()
+                <button class="btn btn-sm btn-light ms-2" @onclick="LogOut">Logout</button>
+            </span>
+        }
+    </div>
+
+    <div class="flex-grow-1 p-3">
+        @Body
+    </div>
+
+    @if (Session.IsLoggedIn())
+    {
+        <nav class="d-flex border-top bg-light">
+            <a class="flex-fill text-center py-2 text-decoration-none" href="songs">🎶 Songs</a>
+            @if (Session.IsAdmin())
+            {
+                <a class="flex-fill text-center py-2 text-decoration-none" href="add-song">➕ Add song</a>
+            }
+        </nav>
+    }
+</div>
+
+@code {
+    private void LogOut()
+    {
+        Session.LogOut();
+        Navigation.NavigateTo("/");
+    }
+}
