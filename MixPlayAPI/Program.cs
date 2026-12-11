@@ -15,6 +15,7 @@ if (connectionString == null)
 // One object of each DAL class for the whole server: they keep no data that changes
 builder.Services.AddSingleton(new UserDB(connectionString));
 builder.Services.AddSingleton(new SongDB(connectionString));
+builder.Services.AddSingleton(new CommentDB(connectionString));
 
 var app = builder.Build();
 

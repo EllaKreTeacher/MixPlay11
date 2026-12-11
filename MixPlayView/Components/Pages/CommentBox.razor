@@ -1,0 +1,22 @@
+@* One comment. Tells the page when Delete is clicked (a component instead of a lambda) *@
+
+<div class="border rounded p-2 mb-2" style="max-width: 500px">
+    <b>@Comment.UserName</b>
+    <small class="text-muted ms-2">@Comment.Created.ToString("dd/MM/yyyy HH:mm")</small>
+    @if (CanDelete)
+    {
+        <button class="btn btn-link btn-sm text-danger float-end p-0" @onclick="Delete">Delete</button>
+    }
+    <div>@Comment.Text</div>
+</div>
+
+@code {
+    [Parameter] public Comment Comment { get; set; } = new Comment();
+    [Parameter] public bool CanDelete { get; set; }
+    [Parameter] public EventCallback<Comment> OnDelete { get; set; }
+
+    private async Task Delete()
+    {
+        await OnDelete.InvokeAsync(Comment);
+    }
+}
