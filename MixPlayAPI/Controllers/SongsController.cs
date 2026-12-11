@@ -7,11 +7,11 @@ namespace MixPlayAPI.Controllers;
 // api/songs — reading songs. The DAL object comes from Program.cs (dependency injection).
 [ApiController]
 [Route("api/[controller]")]
-public class SongsController : ControllerBase
+public class SongsController : MixPlayController
 {
     private readonly SongDB songDB;
 
-    public SongsController(SongDB songDB)
+    public SongsController(SongDB songDB, UserDB userDB) : base(userDB)
     {
         this.songDB = songDB;
     }
@@ -26,7 +26,7 @@ public class SongsController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, "Database error: " + ex.Message);
+            return DatabaseError(ex);
         }
     }
 
@@ -45,7 +45,7 @@ public class SongsController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, "Database error: " + ex.Message);
+            return DatabaseError(ex);
         }
     }
 }

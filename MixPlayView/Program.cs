@@ -1,4 +1,5 @@
 using MixPlayView.Components;
+using MixPlayView.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +14,7 @@ if (apiBaseUrl == null)
 }
 // AddScoped with a lambda: the one place where the framework needs it (like in Guy's project)
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(apiBaseUrl) });
+builder.Services.AddScoped<UserSession>();
 
 var app = builder.Build();
 
