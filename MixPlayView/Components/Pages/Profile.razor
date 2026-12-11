@@ -1,0 +1,121 @@
+@page "/profile"
+@inject HttpClient Http
+@inject UserSession Session
+@inject NavigationManager Navigation
+
+@* My profile: the full name and the profile picture (BLOB). Only a logged-in user, and only their own profile *@
+
+<PageTitle>My profile</PageTitle>
+
+<h3>My profile</h3>
+
+@if (user != null)
+{
+    <div class="card p-3" style="max-width: 420px">
+        <div class="d-flex align-items-center mb-3">
+            <img src="@Images.ToSource(user)" width="96" height="96" class="rounded-circle me-3" alt="" />
+            <div>
+                <div><b>@user.UserName</b></div>
+                <div class="text-muted">@user.Email</div>
+            </div>
+        </div>
+        <label class="form-label">Full name</label>
+        <input class="form-control mb-2" @bind="user.FullName" />
+        <label class="form-label">New profile picture</label>
+        <InputFile OnChange="LoadImage" accept="image/*" class="form-control mb-2" />
+        <button class="btn btn-primary" @onclick="Save">Save</button>
+        <p class="mt-2">@message</p>
+    </div>
+}
+
+@code {
+    private const long MaxFileSize = 2 * 1024 * 1024;
+    private User? user;
+    private bool newImage;
+    private string message = "";
+
+    // Only a logged-in user: first restore the session (after F5), then load the profile
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Session.Restore();
+            if (!Session.IsLoggedIn())
+            {
+                Navigation.NavigateTo("/login");
+                return;
+            }
+            await LoadProfile();
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadProfile()
+    {
+        HttpRequestMessage request = Session.CreateRequest(HttpMethod.Get, "api/users/" + Session.GetUserId() + "/profile");
+        HttpResponseMessage response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            user = await response.Content.ReadFromJsonAsync<User>();
+            newImage = false;
+        }
+        else
+        {
+            message = await response.Content.ReadAsStringAsync();
+        }
+    }
+
+    private async Task LoadImage(InputFileChangeEventArgs e)
+    {
+        IBrowserFile file = e.File;
+        message = Validator.CheckCover(new byte[1], file.ContentType);
+        if (message != "" || user == null)
+        {
+            return;
+        }
+        if (file.Size > MaxFileSize)
+        {
+            message = "The image must be up to 2 MB";
+            return;
+        }
+        using Stream stream = file.OpenReadStream(MaxFileSize);
+        using MemoryStream memory = new MemoryStream();
+        await stream.CopyToAsync(memory);
+        user.ProfileImage = memory.ToArray();
+        user.ProfileImageType = file.ContentType;
+        newImage = true;
+    }
+
+    private async Task Save()
+    {
+        if (user == null)
+        {
+            return;
+        }
+        message = Validator.CheckFullName(user.FullName);
+        if (message != "")
+        {
+            return;
+        }
+        // The picture is sent only if a new one was chosen. Otherwise the old one stays in the database
+        User changes = new User();
+        changes.FullName = user.FullName;
+        if (newImage)
+        {
+            changes.ProfileImage = user.ProfileImage;
+            changes.ProfileImageType = user.ProfileImageType;
+        }
+        HttpRequestMessage request = Session.CreateRequest(HttpMethod.Put, "api/users/" + Session.GetUserId() + "/profile");
+        request.Content = JsonContent.Create(changes);
+        HttpResponseMessage response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            message = "Saved";
+            newImage = false;
+        }
+        else
+        {
+            message = await response.Content.ReadAsStringAsync();
+        }
+    }
+}

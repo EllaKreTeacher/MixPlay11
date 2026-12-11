@@ -5,21 +5,17 @@ using MySql.Data.MySqlClient;
 namespace DAL;
 
 // Data access for Comments. Comments is linked to Users and to Songs with foreign keys.
-public class CommentDB
+public class CommentDB : BaseDB
 {
-    private readonly string connectionString;
-
-    public CommentDB(string connectionString)
+    public CommentDB(string connectionString) : base(connectionString)
     {
-        this.connectionString = connectionString;
     }
 
     // All the comments of a song, newest first, with the writer's name (JOIN with Users)
     public async Task<List<Comment>> GetBySongAsync(int songId)
     {
         List<Comment> comments = new List<Comment>();
-        using MySqlConnection connection = new MySqlConnection(connectionString);
-        await connection.OpenAsync();
+        using MySqlConnection connection = await OpenConnectionAsync();
         string sql = "SELECT c.CommentID, c.SongID, c.UserID, u.UserName, c.Text, c.Created " +
                      "FROM Comments c INNER JOIN Users u ON c.UserID = u.UserID " +
                      "WHERE c.SongID = @songId ORDER BY c.Created DESC, c.CommentID DESC";
@@ -42,8 +38,7 @@ public class CommentDB
 
     public async Task AddAsync(Comment comment)
     {
-        using MySqlConnection connection = new MySqlConnection(connectionString);
-        await connection.OpenAsync();
+        using MySqlConnection connection = await OpenConnectionAsync();
         string sql = "INSERT INTO Comments (SongID, UserID, Text, Created) " +
                      "VALUES (@songId, @userId, @text, NOW())";
         using MySqlCommand command = new MySqlCommand(sql, connection);
@@ -57,8 +52,7 @@ public class CommentDB
     // The writer of a comment, or 0 if there is no such comment
     public async Task<int> GetOwnerAsync(int commentId)
     {
-        using MySqlConnection connection = new MySqlConnection(connectionString);
-        await connection.OpenAsync();
+        using MySqlConnection connection = await OpenConnectionAsync();
         string sql = "SELECT UserID FROM Comments WHERE CommentID = @id";
         using MySqlCommand command = new MySqlCommand(sql, connection);
         command.Parameters.AddWithValue("@id", commentId);
@@ -72,8 +66,7 @@ public class CommentDB
 
     public async Task<bool> DeleteAsync(int commentId)
     {
-        using MySqlConnection connection = new MySqlConnection(connectionString);
-        await connection.OpenAsync();
+        using MySqlConnection connection = await OpenConnectionAsync();
         string sql = "DELETE FROM Comments WHERE CommentID = @id";
         using MySqlCommand command = new MySqlCommand(sql, connection);
         command.Parameters.AddWithValue("@id", commentId);

@@ -21,6 +21,23 @@ public class Validator
         return "";
     }
 
+    // 2-60 characters: letters (Hebrew too), spaces and -
+    public static string CheckFullName(string fullName)
+    {
+        if (fullName.Trim().Length < 2 || fullName.Length > 60)
+        {
+            return "Full name must be 2 to 60 characters";
+        }
+        for (int i = 0; i < fullName.Length; i++)
+        {
+            if (!char.IsLetter(fullName[i]) && fullName[i] != ' ' && fullName[i] != '-')
+            {
+                return "Full name can contain only letters, spaces and -";
+            }
+        }
+        return "";
+    }
+
     // No spaces, text before the @, and a dot after it
     public static string CheckEmail(string email)
     {
@@ -82,7 +99,7 @@ public class Validator
         return "";
     }
 
-    // Only images, up to 2 MB
+    // Only images, up to 2 MB (song covers and profile pictures)
     public static string CheckCover(byte[]? cover, string coverType)
     {
         if (cover == null)

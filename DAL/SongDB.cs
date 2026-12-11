@@ -5,13 +5,10 @@ using MySql.Data.MySqlClient;
 namespace DAL;
 
 // Data access for Songs and Likes, and the statistics queries.
-public class SongDB
+public class SongDB : BaseDB
 {
-    private readonly string connectionString;
-
-    public SongDB(string connectionString)
+    public SongDB(string connectionString) : base(connectionString)
     {
-        this.connectionString = connectionString;
     }
 
     private const string SelectSong =
@@ -40,8 +37,7 @@ public class SongDB
     public async Task<List<Song>> GetSongsAsync(string search, string sortColumn, bool ascending)
     {
         List<Song> songs = new List<Song>();
-        using MySqlConnection connection = new MySqlConnection(connectionString);
-        await connection.OpenAsync();
+        using MySqlConnection connection = await OpenConnectionAsync();
         string sql = SelectSong +
                      "WHERE s.Title LIKE @pattern OR s.Artist LIKE @pattern " +
                      "GROUP BY s.SongID ORDER BY " + GetSafeColumn(sortColumn);
@@ -66,8 +62,7 @@ public class SongDB
     // Q5: one song by Id, or null
     public async Task<Song?> GetByIdAsync(int id)
     {
-        using MySqlConnection connection = new MySqlConnection(connectionString);
-        await connection.OpenAsync();
+        using MySqlConnection connection = await OpenConnectionAsync();
         string sql = SelectSong + "WHERE s.SongID = @id GROUP BY s.SongID";
         using MySqlCommand command = new MySqlCommand(sql, connection);
         command.Parameters.AddWithValue("@id", id);
@@ -82,8 +77,7 @@ public class SongDB
     // Q6: a new song, with its cover image (BLOB) or without one
     public async Task AddAsync(Song song)
     {
-        using MySqlConnection connection = new MySqlConnection(connectionString);
-        await connection.OpenAsync();
+        using MySqlConnection connection = await OpenConnectionAsync();
         string sql = "INSERT INTO Songs (Title, Artist, Genre, Seconds, Cover, CoverType) " +
                      "VALUES (@title, @artist, @genre, @seconds, @cover, @coverType)";
         using MySqlCommand command = new MySqlCommand(sql, connection);
@@ -95,8 +89,7 @@ public class SongDB
     // Q7: updates a song. If no new cover was sent, the old cover stays.
     public async Task<bool> UpdateAsync(Song song)
     {
-        using MySqlConnection connection = new MySqlConnection(connectionString);
-        await connection.OpenAsync();
+        using MySqlConnection connection = await OpenConnectionAsync();
         string sql = "UPDATE Songs SET Title = @title, Artist = @artist, Genre = @genre, Seconds = @seconds";
         if (song.Cover != null)
         {
@@ -113,8 +106,7 @@ public class SongDB
     // Deletes a song. Its likes and comments are deleted too (ON DELETE CASCADE).
     public async Task<bool> DeleteAsync(int id)
     {
-        using MySqlConnection connection = new MySqlConnection(connectionString);
-        await connection.OpenAsync();
+        using MySqlConnection connection = await OpenConnectionAsync();
         string sql = "DELETE FROM Songs WHERE SongID = @id";
         using MySqlCommand command = new MySqlCommand(sql, connection);
         command.Parameters.AddWithValue("@id", id);
@@ -125,8 +117,7 @@ public class SongDB
     // Q8: like or unlike. Returns true if the song is now liked by this user.
     public async Task<bool> ToggleLikeAsync(int songId, int userId)
     {
-        using MySqlConnection connection = new MySqlConnection(connectionString);
-        await connection.OpenAsync();
+        using MySqlConnection connection = await OpenConnectionAsync();
         string deleteSql = "DELETE FROM Likes WHERE SongID = @songId AND UserID = @userId";
         using MySqlCommand delete = new MySqlCommand(deleteSql, connection);
         delete.Parameters.AddWithValue("@songId", songId);
@@ -147,8 +138,7 @@ public class SongDB
     // Did this user like this song?
     public async Task<bool> HasLikedAsync(int songId, int userId)
     {
-        using MySqlConnection connection = new MySqlConnection(connectionString);
-        await connection.OpenAsync();
+        using MySqlConnection connection = await OpenConnectionAsync();
         string sql = "SELECT COUNT(*) FROM Likes WHERE SongID = @songId AND UserID = @userId";
         using MySqlCommand command = new MySqlCommand(sql, connection);
         command.Parameters.AddWithValue("@songId", songId);
@@ -161,8 +151,7 @@ public class SongDB
     public async Task<List<ArtistStat>> GetArtistStatsAsync(int minSongs)
     {
         List<ArtistStat> stats = new List<ArtistStat>();
-        using MySqlConnection connection = new MySqlConnection(connectionString);
-        await connection.OpenAsync();
+        using MySqlConnection connection = await OpenConnectionAsync();
         string sql = "SELECT s.Artist, COUNT(DISTINCT s.SongID) AS SongCount, COUNT(l.UserID) AS TotalLikes " +
                      "FROM Songs s LEFT JOIN Likes l ON l.SongID = s.SongID " +
                      "GROUP BY s.Artist HAVING COUNT(DISTINCT s.SongID) >= @minSongs " +
@@ -185,8 +174,7 @@ public class SongDB
     public async Task<List<Song>> GetAboveAverageAsync(string genre)
     {
         List<Song> songs = new List<Song>();
-        using MySqlConnection connection = new MySqlConnection(connectionString);
-        await connection.OpenAsync();
+        using MySqlConnection connection = await OpenConnectionAsync();
         string sql = SelectSong + "WHERE s.Genre LIKE @genre GROUP BY s.SongID " +
                      "HAVING COUNT(l.UserID) > (" +
                      "  SELECT AVG(t.LikeCount) FROM (" +
