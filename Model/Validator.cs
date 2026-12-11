@@ -85,6 +85,20 @@ public class Validator
         return "";
     }
 
+    // Title and artist are required, and the length must make sense
+    public static string CheckSong(Song song)
+    {
+        if (song.Title.Trim() == "" || song.Artist.Trim() == "")
+        {
+            return "Title and artist are required";
+        }
+        if (song.Seconds < 30 || song.Seconds > 1800)
+        {
+            return "Length must be between 30 and 1800 seconds";
+        }
+        return "";
+    }
+
     // Only images, up to 2 MB (song covers and profile pictures)
     public static string CheckCover(byte[]? cover, string coverType)
     {

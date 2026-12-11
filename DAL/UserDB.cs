@@ -60,6 +60,21 @@ public class UserDB : BaseDB
         return null;
     }
 
+    // All users with their role, for the admin page
+    public async Task<List<User>> GetAllAsync()
+    {
+        List<User> users = new List<User>();
+        using MySqlConnection connection = await OpenConnectionAsync();
+        string sql = SelectUser + "ORDER BY u.UserName";
+        using MySqlCommand command = new MySqlCommand(sql, connection);
+        using DbDataReader reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            users.Add(ReadUser(reader));
+        }
+        return users;
+    }
+
     // Q2: is the user name (or email) already taken?
     public async Task<bool> ExistsAsync(string column, string value)
     {
@@ -88,6 +103,30 @@ public class UserDB : BaseDB
         user.Id = (int)command.LastInsertedId;
         user.RoleName = "Student";
         user.JoinDate = DateTime.Today;
+    }
+
+    // Changes the role of a user ("Admin" or "Student"). False if there is no such user or role.
+    public async Task<bool> UpdateRoleAsync(int id, string roleName)
+    {
+        using MySqlConnection connection = await OpenConnectionAsync();
+        string sql = "UPDATE Users SET RoleID = (SELECT RoleID FROM Roles WHERE RoleName = @role) " +
+                     "WHERE UserID = @id AND EXISTS (SELECT 1 FROM Roles WHERE RoleName = @role)";
+        using MySqlCommand command = new MySqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@role", roleName);
+        command.Parameters.AddWithValue("@id", id);
+        int rows = await command.ExecuteNonQueryAsync();
+        return rows > 0;
+    }
+
+    // Deletes a user. Likes and comments are deleted too (ON DELETE CASCADE).
+    public async Task<bool> DeleteAsync(int id)
+    {
+        using MySqlConnection connection = await OpenConnectionAsync();
+        string sql = "DELETE FROM Users WHERE UserID = @id";
+        using MySqlCommand command = new MySqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@id", id);
+        int rows = await command.ExecuteNonQueryAsync();
+        return rows > 0;
     }
 
     // The role name of a user, or "" if there is no such user. The API uses it to check permissions.

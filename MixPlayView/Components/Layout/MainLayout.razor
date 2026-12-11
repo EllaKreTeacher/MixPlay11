@@ -15,6 +15,11 @@
             {
                 <span>Hello, @Session.GetUserName()</span>
                 <a href="profile">My profile</a>
+                @if (Session.IsAdmin())
+                {
+                    <a href="admin/songs">Manage songs</a>
+                    <a href="admin/users">Manage users</a>
+                }
                 <button class="btn btn-link" @onclick="LogOut">Logout</button>
             }
             else

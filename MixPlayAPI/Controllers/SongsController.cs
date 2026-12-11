@@ -4,7 +4,7 @@ using Model;
 
 namespace MixPlayAPI.Controllers;
 
-// api/songs — everyone can read; likes need a logged-in user
+// api/songs — everyone can read; likes need a logged-in user; add/edit/delete are for admins
 [ApiController]
 [Route("api/[controller]")]
 public class SongsController : MixPlayController
@@ -42,6 +42,80 @@ public class SongsController : MixPlayController
                 return NotFound();
             }
             return Ok(song);
+        }
+        catch (Exception ex)
+        {
+            return DatabaseError(ex);
+        }
+    }
+
+    // POST api/songs — admins only
+    [HttpPost]
+    public async Task<ActionResult<Song>> Add([FromBody] Song song)
+    {
+        if (!await IsAdminAsync())
+        {
+            return StatusCode(403, "Admins only");
+        }
+        string error = Validate(song);
+        if (error != "")
+        {
+            return BadRequest(error);
+        }
+        try
+        {
+            await songDB.AddAsync(song);
+            return Ok(song);
+        }
+        catch (Exception ex)
+        {
+            return DatabaseError(ex);
+        }
+    }
+
+    // PUT api/songs/2 — admins only
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, [FromBody] Song song)
+    {
+        if (!await IsAdminAsync())
+        {
+            return StatusCode(403, "Admins only");
+        }
+        string error = Validate(song);
+        if (error != "")
+        {
+            return BadRequest(error);
+        }
+        song.Id = id;
+        try
+        {
+            if (await songDB.UpdateAsync(song))
+            {
+                return NoContent();
+            }
+            return NotFound();
+        }
+        catch (Exception ex)
+        {
+            return DatabaseError(ex);
+        }
+    }
+
+    // DELETE api/songs/2 — admins only
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        if (!await IsAdminAsync())
+        {
+            return StatusCode(403, "Admins only");
+        }
+        try
+        {
+            if (await songDB.DeleteAsync(id))
+            {
+                return NoContent();
+            }
+            return NotFound();
         }
         catch (Exception ex)
         {
@@ -115,4 +189,13 @@ public class SongsController : MixPlayController
         }
     }
 
+    private string Validate(Song song)
+    {
+        string error = Validator.CheckSong(song);
+        if (error == "")
+        {
+            error = Validator.CheckCover(song.Cover, song.CoverType);
+        }
+        return error;
+    }
 }
