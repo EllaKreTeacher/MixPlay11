@@ -70,6 +70,8 @@
         <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
         <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
         <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
+        <!-- MAUI brings Validation 10.0.0, which has a known vulnerability (NU1903): use the fixed version -->
+        <PackageReference Include="Microsoft.Extensions.Validation" Version="10.0.16" />
     </ItemGroup>
 
     <ItemGroup>
