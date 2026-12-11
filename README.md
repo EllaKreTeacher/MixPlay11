@@ -4,8 +4,8 @@
 
 | פרויקט | מה יש בו |
 |---|---|
-| **Model** | `User`, `Song`, `Comment`, `ArtistStat`: מחלקות עם properties, כי JSON מעביר רק properties ציבוריים. `Validator`: הולידציה המשותפת לדף ול-API |
-| **DAL** | `UserDB`, `SongDB`, `CommentDB`: כל ה-SQL, אסינכרוני, וכל ערך עובר כפרמטר |
+| **Model** | `User` (עם שם מלא ותמונת פרופיל), `Song`, `Comment`, `ArtistStat`: מחלקות עם properties, כי JSON מעביר רק properties ציבוריים. `Validator`: הולידציה המשותפת לדף ול-API |
+| **DAL** | `BaseDB`: מחלקת בסיס עם מחרוזת החיבור ו-`OpenConnectionAsync`. `UserDB`, `SongDB`, `CommentDB` יורשות ממנה: כל ה-SQL, אסינכרוני, וכל ערך עובר כפרמטר |
 | **MixPlayAPI** | בקרים ל-users, songs ו-comments. בודקים הרשאות לפי הכותרת X-User-Id, וכל גישה למסד עטופה ב-try/catch |
 | **MixPlayView** | הדפים. מדברים רק עם ה-API, דרך HttpClient. אין בהם SQL |
 | **MixPlayMobile** | בונוס: אפליקציית MAUI (Blazor Hybrid) לאנדרואיד ול-Windows, שמדברת עם אותו API ומשתמשת באותו Model |
@@ -16,12 +16,12 @@
 3. ב-Visual Studio: קליק ימני על ה-Solution ← Configure Startup Projects ← Multiple. מסמנים Start ל-MixPlayAPI ול-MixPlayView, ולוחצים F5.
    ה-API רץ בכתובת http://localhost:5214 והאתר בכתובת http://localhost:5012, כמו ב-EmetGuard.
 
-| משתמש | סיסמה | תפקיד |
-|---|---|---|
-| admin | admin123 | מנהל |
-| noa | noa2026 | תלמיד |
-| dana | dana99 | תלמיד |
-| tal | tal2026 | תלמיד |
+| משתמש | שם מלא | סיסמה | תפקיד |
+|---|---|---|---|
+| admin | Site Admin | admin123 | מנהל |
+| noa | Noa Levi | noa2026 | תלמיד |
+| dana | Dana Cohen | dana99 | תלמיד |
+| tal | Tal Mizrahi | tal2026 | תלמיד |
 
 ## בונוס: האפליקציה MixPlayMobile
 > ⚠️ **פרויקט MAUI לא נבנה בתיקייה שיש בנתיב שלה עברית**, לא ל-Windows ולא ל-Android. זה נבדק: גם נתיב קצר עם עברית נכשל. בגלל זה הפתרון כולו נמצא ב-`C:\Dev\MixPlay11`, ושם הוא נבנה כמו שהוא (נבדק 1.12.2026: כל חמשת הפרויקטים, 0 שגיאות, כולל APK). בתיקיית הקורס (חלק ב - כיתה יא) יש קיצור דרך לכאן. תלמידים שבונים MAUI צריכים גם הם לשמור את הפתרון בתיקייה באנגלית.
@@ -42,8 +42,8 @@
 | עשר שאילתות עם פרמטרים | Q1–Q10 בהערות ב-DAL (טבלה למטה) |
 | הרשמה עם בדיקות קלט ומניעת כפילות | `Validator` בדף ושוב ב-API, `ExistsAsync`, ו-UNIQUE בטבלה |
 | כניסה, SessionStorage, דפים מוגנים, Logout | `Services/UserSession.cs` שומר ב-ProtectedSessionStorage ומשחזר אחרי F5 דרך `api/users/{id}`. דפי הניהול בודקים אחרי השחזור. **בדוגמה של גיא (EmetGuard v6–v12) המשתמש נשמר רק בזיכרון, ו-F5 מנתק — כאן זה פתור** |
-| תמונות BLOB דרך כל השכבות | `AdminSongs` (InputFile) ← JSON ← `SongsController` (בדיקת סוג וגודל) ← `SongDB` (MEDIUMBLOB) ← חזרה לדף כ-data URL (`Services/Images.cs`) |
-| חמישה דפים לפחות, עם חיפוש, מיון ו-CRUD | Home, Catalog (חיפוש תוך כדי הקלדה ומיון), Song (לייק ותגובות), Stats, Login, Register, AdminSongs (CRUD ותמונה), AdminUsers |
+| תמונות BLOB דרך כל השכבות | עטיפות שירים: `AdminSongs` (InputFile) ← JSON ← `SongsController` (בדיקת סוג וגודל) ← `SongDB` (MEDIUMBLOB) ← חזרה לדף כ-data URL (`Services/Images.cs`). תמונת פרופיל: `Register` ו-`Profile` ← `UsersController` ← `UserDB` (MEDIUMBLOB), באותה דרך |
+| חמישה דפים לפחות, עם חיפוש, מיון ו-CRUD | Home, Catalog (חיפוש תוך כדי הקלדה ומיון), Song (לייק ותגובות), Stats, Login, Register (עם תמונה), My profile (שם מלא ותמונה, רק של עצמך), AdminSongs (CRUD ותמונה), AdminUsers |
 | ניהול לפי הרשאות | קישורים למנהל בלבד; הדפים בודקים IsAdmin; ה-API מחזיר 403 למי שאינו מנהל; מנהל לא יכול למחוק את עצמו או לשנות לעצמו תפקיד |
 | async, try/catch | DAL אסינכרוני, בקרים עם try/catch (שגיאה 500 עם הודעה), ודפים שמציגים "The API is not running" |
 | בונוס MAUI | `MixPlayMobile`: מסך כניסה; רשימת שירים עם תמונות וחיפוש; מסך שיר עם לייק ותגובות; ולמנהל — הוספת שיר עם תמונה מהמצלמה או מהגלריה, שנשלחת ל-API ונשמרת כ-BLOB |
@@ -53,7 +53,7 @@
 |---|---|---|
 | Q1 | `UserDB.LoginAsync` | JOIN עם Roles |
 | Q2 | `UserDB.ExistsAsync` | COUNT, ושם העמודה מרשימה סגורה |
-| Q3 | `UserDB.AddAsync` | תת-שאילתה: התפקיד Student |
+| Q3 | `UserDB.AddAsync` | תת-שאילתה: התפקיד Student. תמונת הפרופיל נכנסת כ-BLOB, או NULL |
 | Q4 | `SongDB.GetSongsAsync` | LEFT JOIN, GROUP BY, LIKE ו-ORDER BY לפי עמודה מרשימה סגורה |
 | Q5 | `SongDB.GetByIdAsync` | שיר אחד עם מספר הלייקים |
 | Q6 | `SongDB.AddAsync` | INSERT עם BLOB |
@@ -67,7 +67,13 @@
 - **ההרשאה נבדקת לפי הכותרת X-User-Id**, וכותרת אפשר לזייף. אימות אמיתי, עם טוקנים, נלמד בכיתה יב.
 - **כיוון המיון בקטלוג נשמר כמחרוזת** ("asc" או "desc"), ולא כ-bool. בבדיקה, `@bind` של select למשתנה bool לא שינה את הכיוון, ועם מחרוזת זה עובד בפשטות.
 
-## מה נבדק (1.12.2026)
+## מה נבדק (1.12.2026, ועדכון 11.12.2026)
+- **11.12.2026 — שם מלא, תמונת פרופיל ו-BaseDB:** הורץ מול MySQL.
+  - הרשמה עם תמונה ובלי תמונה. שם מלא קצר מדי מחזיר 400.
+  - `GET api/users/{id}/profile`: המשתמש עצמו ומנהל מקבלים 200, ומשתמש אחר מקבל 403.
+  - `PUT`: שינוי של השם בלבד משאיר את התמונה במסד. משתמש אחר מקבל 403.
+  - בדפדפן: /profile בלי כניסה מעביר ל-login. אחרי כניסה מוצגת תמונת ברירת המחדל, ואחרי העלאה ו-F5 מוצגות התמונה החדשה והשם החדש. AdminUsers מציג עמודת Full name.
+  - `dotnet build` של כל הפתרון: 0 אזהרות, 0 שגיאות. ב-MixPlayMobile נוספה הפניה ל-Microsoft.Extensions.Validation 10.0.16, כי הגרסה 10.0.0 שמגיעה עם MAUI מסומנת כפגיעה (NU1903).
 - **MixPlayMobile:** נבנה ל-Windows ול-Android בלי אזהרות ובלי שגיאות, ונוצר APK. ב-Windows הוא הורץ מול ה-API.
   - כניסה עם סיסמה שגויה ועם סיסמה נכונה.
   - רשימה עם תמונות וחיפוש.
